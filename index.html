@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz: Programar webs desde cero</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- PANTALLA DE INICIO -->
+    <section id="pantalla-inicio" class="pantalla activa">
+      <div class="logo">&lt;/&gt;</div>
+      <h1>Quiz de Programación Web</h1>
+      <p class="subtitulo">Lo básico de HTML, CSS y JavaScript</p>
+
+      <label class="campo">
+        Tu nombre
+        <input type="text" id="nombre" maxlength="20" placeholder="Escribí tu nombre" autocomplete="off">
+      </label>
+
+      <div class="modos">
+        <button class="modo seleccionado" data-cantidad="10">Rápido<small>10 preguntas</small></button>
+        <button class="modo" data-cantidad="20">Normal<small>20 preguntas</small></button>
+        <button class="modo" data-cantidad="30">Completo<small>30 preguntas</small></button>
+      </div>
+
+      <button id="btn-empezar" class="btn-principal">¡Jugar!</button>
+      <button id="btn-ranking" class="btn-secundario">Ver ranking</button>
+    </section>
+
+    <!-- PANTALLA DE JUEGO -->
+    <section id="pantalla-juego" class="pantalla">
+      <div class="barra-superior">
+        <span id="progreso">Pregunta 1 / 10</span>
+        <span id="racha" class="racha"></span>
+        <span id="puntos">0 pts</span>
+      </div>
+      <div class="tiempo"><div id="tiempo-barra"></div></div>
+
+      <h2 id="pregunta"></h2>
+      <div id="opciones" class="opciones"></div>
+
+      <div id="feedback" class="feedback oculto">
+        <p id="feedback-texto"></p>
+        <button id="btn-siguiente" class="btn-principal">Siguiente →</button>
+      </div>
+    </section>
+
+    <!-- PANTALLA FINAL -->
+    <section id="pantalla-final" class="pantalla">
+      <div class="logo" id="final-emoji">🏆</div>
+      <h1 id="final-titulo">¡Terminaste!</h1>
+      <p class="puntaje-grande"><span id="final-puntos">0</span> puntos</p>
+      <p id="final-detalle" class="subtitulo"></p>
+      <button id="btn-repetir" class="btn-principal">Jugar de nuevo</button>
+      <button id="btn-ranking2" class="btn-secundario">Ver ranking</button>
+    </section>
+
+    <!-- PANTALLA RANKING -->
+    <section id="pantalla-ranking" class="pantalla">
+      <h1>🏅 Ranking</h1>
+      <ol id="lista-ranking" class="ranking"></ol>
+      <button id="btn-volver" class="btn-principal">Volver</button>
+      <button id="btn-borrar" class="btn-secundario">Borrar ranking</button>
+    </section>
+
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
