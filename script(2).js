@@ -172,8 +172,8 @@ $("btn-ranking").addEventListener("click", mostrarRanking);
 $("btn-ranking2").addEventListener("click", mostrarRanking);
 $("btn-volver").addEventListener("click", () => mostrarPantalla("pantalla-inicio"));
 $("btn-borrar").addEventListener("click", () => {
-  if (confirm("¿Seguro que querés borrar todo el ranking?")) {
-    try { localStorage.removeItem("quizWebRanking"); } catch (e) {}
+  if (confirm("¿Seguro que querés borrar el ranking de este dispositivo?")) {
+    try { localStorage.removeItem(RANKING_LOCAL); } catch (e) {}
     mostrarRanking();
   }
 });
@@ -316,50 +316,102 @@ function terminar() {
   $("final-detalle").textContent =
     `${aciertos} de ${preguntas.length} correctas (${porcentaje}%) · Mejor racha: ${mejorRacha}`;
 
-  guardarRanking();
+  guardadoPendiente = guardarRanking();
   mostrarPantalla("pantalla-final");
 }
 
-// --- Ranking (se guarda en el navegador de esta computadora) ---
-function leerRanking() {
+// ============================================================
+//  RANKING COMPARTIDO (Firebase Realtime Database, plan gratuito)
+//  Pegá entre las comillas la URL de tu base de datos, por ejemplo:
+//    "https://mi-quiz-default-rtdb.firebaseio.com"
+//  Si la dejás vacía, el ranking se guarda solo en este dispositivo.
+// ============================================================
+const FIREBASE_URL = "https://ranking-a62d6-default-rtdb.firebaseio.com/";
+
+const RANKING_LOCAL = "quizWebRanking";
+const usaNube = () => FIREBASE_URL.trim() !== "";
+const urlRanking = () => FIREBASE_URL.trim().replace(/\/+$/, "") + "/ranking.json";
+let guardadoPendiente = Promise.resolve();
+
+function leerRankingLocal() {
   try {
-    return JSON.parse(localStorage.getItem("quizWebRanking")) || [];
+    return JSON.parse(localStorage.getItem(RANKING_LOCAL)) || [];
   } catch (e) {
     return [];
   }
 }
 
-function guardarRanking() {
-  const lista = leerRanking();
-  lista.push({ nombre: nombreJugador, puntos: puntos, preguntas: preguntas.length });
-  lista.sort((a, b) => b.puntos - a.puntos);
-  try {
-    localStorage.setItem("quizWebRanking", JSON.stringify(lista.slice(0, 10)));
-  } catch (e) { /* si el navegador bloquea el almacenamiento, el juego sigue igual */ }
+async function leerRanking() {
+  if (!usaNube()) return leerRankingLocal();
+  const resp = await fetch(urlRanking());
+  if (!resp.ok) throw new Error("HTTP " + resp.status);
+  const datos = await resp.json(); // { idUnico: {nombre, puntos, ...}, ... } o null
+  return Object.values(datos || {})
+    .filter((j) => j && typeof j.puntos === "number")
+    .sort((a, b) => b.puntos - a.puntos)
+    .slice(0, 10);
 }
 
-function mostrarRanking() {
-  const lista = leerRanking();
+async function guardarRanking() {
+  const registro = {
+    nombre: nombreJugador,
+    puntos: puntos,
+    preguntas: preguntas.length,
+    fecha: Date.now()
+  };
+  if (!usaNube()) {
+    const lista = leerRankingLocal();
+    lista.push(registro);
+    lista.sort((a, b) => b.puntos - a.puntos);
+    try {
+      localStorage.setItem(RANKING_LOCAL, JSON.stringify(lista.slice(0, 10)));
+    } catch (e) { /* si el navegador bloquea el almacenamiento, el juego sigue igual */ }
+    return;
+  }
+  try {
+    await fetch(urlRanking(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(registro)
+    });
+  } catch (e) { /* sin conexión: el juego sigue igual */ }
+}
+
+async function mostrarRanking() {
+  mostrarPantalla("pantalla-ranking");
   const ol = $("lista-ranking");
+  const estado = $("ranking-estado");
   ol.innerHTML = "";
+  estado.textContent = "Cargando...";
+  $("btn-borrar").classList.toggle("oculto", usaNube());
+
+  let lista;
+  try {
+    await guardadoPendiente; // espera a que termine de guardarse el último puntaje
+    lista = await leerRanking();
+  } catch (e) {
+    estado.textContent = "No se pudo cargar el ranking. Revisá la conexión.";
+    return;
+  }
+  estado.textContent = usaNube() ? "" : "Este ranking se guarda solo en este dispositivo.";
+
   if (lista.length === 0) {
     const li = document.createElement("li");
     li.className = "vacio";
     li.textContent = "Todavía no hay puntajes. ¡Sé el primero!";
     ol.appendChild(li);
-  } else {
-    const medallas = ["🥇", "🥈", "🥉"];
-    lista.forEach((j, i) => {
-      const li = document.createElement("li");
-      const izq = document.createElement("span");
-      izq.textContent = `${medallas[i] || (i + 1) + "."} ${j.nombre}`;
-      const der = document.createElement("strong");
-      der.textContent = `${j.puntos} pts`;
-      li.append(izq, der);
-      ol.appendChild(li);
-    });
+    return;
   }
-  mostrarPantalla("pantalla-ranking");
+  const medallas = ["🥇", "🥈", "🥉"];
+  lista.forEach((j, i) => {
+    const li = document.createElement("li");
+    const izq = document.createElement("span");
+    izq.textContent = `${medallas[i] || (i + 1) + "."} ${j.nombre}`;
+    const der = document.createElement("strong");
+    der.textContent = `${j.puntos} pts`;
+    li.append(izq, der);
+    ol.appendChild(li);
+  });
 }
 
 // --- Atajos de teclado: 1-4 para responder, Enter para seguir ---
